@@ -1,6 +1,7 @@
 import { Loader } from './components/Loader'
 import { PokemonCard } from './components/PokemonCard'
 import { SearchBar } from './components/SearchBar'
+import { ThemeToggle } from './components/ThemeToggle'
 import { usePokemon } from './hooks/usePokemon'
 import { usePokemons } from './hooks/usePokemons'
 
@@ -21,8 +22,11 @@ function App() {
   const search = usePokemon()
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-8">
-      <h1 className="mb-8 text-center text-4xl font-bold text-white">
+    <main className="relative min-h-screen bg-slate-50 px-4 py-8 dark:bg-black">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+      <h1 className="mb-8 text-center px-12 text-4xl font-bold text-slate-900 dark:text-white">
         Pokémon Catalog
       </h1>
 
@@ -36,13 +40,19 @@ function App() {
         <>
           {search.loading && <Loader />}
           {search.notFound && (
-            <p role="alert" className="text-center text-amber-400">
+            <p
+              role="alert"
+              className="text-center text-amber-700 dark:text-amber-400"
+            >
               Nothing found for "{search.query}"
             </p>
           )}
           {search.error && (
             <div className="flex flex-col items-center gap-4">
-              <p role="alert" className="text-center text-red-400">
+              <p
+                role="alert"
+                className="text-center text-red-700 dark:text-red-400"
+              >
                 Search failed: {search.error}
               </p>
               <RetryButton onClick={search.retry} />
@@ -60,7 +70,10 @@ function App() {
 
       {!search.active && error && (
         <div className="flex flex-col items-center gap-4">
-          <p role="alert" className="text-center text-red-400">
+          <p
+            role="alert"
+            className="text-center text-red-700 dark:text-red-400"
+          >
             Failed to load Pokémon: {error}
           </p>
           <RetryButton onClick={retry} />
@@ -71,7 +84,10 @@ function App() {
         <>
           {failedCount > 0 && (
             <div className="mb-6 flex flex-col items-center gap-4">
-              <p role="alert" className="text-center text-amber-400">
+              <p
+                role="alert"
+                className="text-center text-amber-700 dark:text-amber-400"
+              >
                 {failedCount} Pokémon failed to load.
               </p>
               <RetryButton onClick={retry} />

@@ -237,3 +237,104 @@ Before code: add `## Feature 2` to `NOTES.md` with `### Prompt` (the original pr
 - Скрипт `javascript_tool` для підрахунку карток був заблокований.
 - Швидкі повторні пошуки, офлайн-режим і Retry, вузький екран.
 - `aria-describedby` перевірено лише за кодом, не скрінрідером.
+
+## Feature 3
+
+### Prompt
+
+````text
+Додай перемикач світлої і темної теми. Вибрана тема зберігається після перезавантаження сторінки. Готово, коли перемикач перемикає зі світлої теми на темну. У світлій темі мають бути світлі тони, а у темній мають бути переважно чорний. Перевір результат у браузері, покажи, що перевірив, що побачив і чого не перевірив. Якщо в консолі є помилки, наведи їх. Перед началом спитай мене про все, що не розумієш, і все, що вирішив би сам. 
+
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+````
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 3: Light / dark theme toggle
+
+##### Context
+The app is dark only. All components use fixed `slate-*` classes (`App.tsx`, `PokemonCard.tsx`, `SearchBar.tsx`, `Loader.tsx`). The user wants a toggle between a light theme and a dark theme. The chosen theme must survive a page reload. Light theme: light tones. Dark theme: mostly black. Done when the toggle switches from light to dark.
+
+##### Decisions (from your answers)
+- First visit (nothing saved): follow the OS setting (`prefers-color-scheme`). After the user clicks the toggle, the saved choice wins.
+- Toggle: top right corner of the page, next to the title. Icon button (sun / moon) with an accessible name ("Switch to dark theme" / "Switch to light theme"). Inline SVG, no new dependency.
+- Tailwind 4 approach: `@custom-variant dark` bound to a `.dark` class on `<html>`. Components keep light classes and add `dark:` classes.
+- Storage: `localStorage` key `theme`, values `light` | `dark`. Access is wrapped in try/catch (storage can be blocked).
+- Dark palette: mostly black (`bg-black` page, `neutral-900` cards, `neutral-800` inner blocks). Light palette: `slate-50` page, `white` cards, `slate-100` inner blocks. Yellow accent stays in both.
+- UI text is English, as in the existing UI. No new dependencies. No test framework exists, so no tests are added.
+
+##### Steps
+1. `src/index.css`: add `@custom-variant dark (&:where(.dark, .dark *));` after the Tailwind import.
+2. `index.html`: add a small inline script in `<head>`. It reads `localStorage.theme` (or the OS setting) and sets the `dark` class on `<html>` before first paint. This avoids a flash of the wrong theme.
+3. `src/hooks/useTheme.ts` (new): returns `{ theme, toggle }`. Initial value is read from the `dark` class on `<html>` (set by step 2). `toggle` flips the class and saves to `localStorage`.
+4. `src/components/ThemeToggle.tsx` (new): button with sun / moon SVG, `aria-label`, focus ring.
+5. Restyle with light base + `dark:` variants:
+   - `App.tsx`: page bg, title, message colors (amber/red need a darker shade in light theme for contrast), `RetryButton`; mount `ThemeToggle` top right.
+   - `PokemonCard.tsx`: card, image box, text, stat bars.
+   - `SearchBar.tsx`: input, Clear button, error text.
+   - `Loader.tsx`: spinner border and text.
+6. Add `color-scheme` (light / dark) in CSS so native controls and scrollbar match.
+
+##### Verification
+1. `npm run lint` and `npm run build`.
+2. `npm run dev`, then check in Chrome:
+   - Toggle click: light changes to dark and back. Page is light-toned in light, mostly black in dark.
+   - Reload in each theme: the theme stays, with no flash.
+   - Clear `localStorage.theme`, emulate `prefers-color-scheme: dark`: first visit is dark.
+   - Check all states in both themes: catalog, loader, search result, "Nothing found", input error, error with Retry.
+   - Check text contrast on cards, stats and messages.
+3. Read the browser console. Report errors, what was checked, what was seen and what was not checked.
+
+##### After approval
+Before code: add `## Feature 3` to `NOTES.md` with `### Prompt` (the original prompt, unchanged), `### Plan changes` (Ukrainian list of changes asked, or "None") and `### Plan` (this plan, headings lowered by three levels).
+
+### Code review
+
+`/code-review` знайшов 2 важливі зауваження і 4 дрібні. Критичних помилок немає. Рішення — ваші: ви попросили виправити пункти 1–4. Щодо пунктів 5 і 6 ви рішення не давали, вони не виправлені.
+
+1. `App.tsx:26` (важливе): на вузькому екрані (320–360 px) кнопка теми, що стоїть абсолютно, може накрити заголовок. Рішення: виправити (заголовку додано `px-12`).
+2. `SearchBar.tsx:50` (важливе): слабкий контраст рамки поля пошуку в обох темах, слабке кільце фокуса на світлому фоні. Рішення: виправити (темніша рамка, кільце `slate-900` у світлій темі).
+3. `ThemeToggle.tsx:12` (дрібне): жовте кільце фокуса майже не видно у світлій темі. Рішення: виправити (`slate-900` у світлій темі, жовте у темній).
+4. `PokemonCard.tsx:12` (дрібне): біла картка на майже білому фоні без рамки. Рішення: виправити (рамка `slate-200` у світлій темі).
+5. `useTheme.ts:11` (дрібне): стан теми не синхронізується між вкладками і зі зміною ОС. Рішення: не було. Не виправлено.
+6. `SearchBar.tsx:50` (дрібне): порядок класів у рядку відрізняється від інших компонентів. Рішення: не було. Не виправлено.
+
+### After review
+
+1. Виправити пункти 1–4 з рев'ю.
+
+Пояснень ви не просили.
+
+### Browser check
+
+Перший прохід (до виправлень рев'ю):
+
+- Відкрив `localhost:5199` при темній ОС і порожньому `localStorage`: побачив темну сторінку (фон `rgb(0,0,0)`) і 20 карток.
+- Клікнув кнопку теми: побачив світлу сторінку з білими картками, у `localStorage` стало `light`, підпис кнопки «Switch to dark theme».
+- Перезавантажив сторінку: тема лишилась світлою, хоча ОС темна.
+- Ввів `xyz123` і натиснув Enter у світлій темі: побачив «Nothing found for "xyz123"», текст читається.
+- Клікнув кнопку теми: побачив чорну сторінку з тим самим повідомленням.
+- Прочитав консоль: помилок немає, лише повідомлення Vite і React DevTools.
+- Перемкнув на темну тему через `click()` у JS і перезавантажив: тема лишилась темною, у `localStorage` `dark`.
+
+Другий прохід (після виправлень рев'ю):
+
+- Обмежив ширину `<main>` до 320 px через JS: рядки заголовка в межах x 80–239, кнопка починається з x 264, накладання немає.
+- Клікнув кнопку теми і сфокусував її (світла тема): побачив темне кільце фокуса, рамку поля пошуку і тонку рамку картки.
+- Перемкнув на темну тему і сфокусував поле пошуку: побачив жовте кільце фокуса, поле видно на чорному фоні.
+- Прочитав консоль: помилок і попереджень немає.
+
+Не перевірялось:
+
+- Справжня вузька ширина на телефоні (вікно Chrome не стає вужчим за 500 px, 320 px змодельовано через JS).
+- Перезавантаження в темній темі при світлій ОС.
+- Loader, помилка введення, помилка з Retry і картка результату пошуку в обох темах.
+- Контраст у цифрах, інші браузери, заблокований `localStorage`.
+- Рамка картки в темній темі (за кодом вона прозора).
