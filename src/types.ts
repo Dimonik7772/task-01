@@ -7,6 +7,8 @@ export interface PokemonApiResponse {
   name: string
   height: number
   weight: number
+  base_experience: number | null
+  abilities: { ability: { name: string }; is_hidden: boolean }[]
   sprites: {
     front_default: string | null
     other?: {
@@ -24,6 +26,8 @@ export interface Pokemon {
   image: string | null
   heightM: number
   weightKg: number
+  baseExperience: number | null
+  abilities: { name: string; hidden: boolean }[]
   types: string[]
   stats: { name: string; value: number }[]
   heldItems: string[]

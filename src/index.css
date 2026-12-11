@@ -3,9 +3,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 html {
+  scrollbar-gutter: stable;
   color-scheme: light;
 }
 
 html.dark {
   color-scheme: dark;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
 }

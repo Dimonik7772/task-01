@@ -1,5 +1,8 @@
+import { useState } from 'react'
+import type { Pokemon } from './types'
 import { Loader } from './components/Loader'
 import { PokemonCard } from './components/PokemonCard'
+import { PokemonModal } from './components/PokemonModal'
 import { SearchBar } from './components/SearchBar'
 import { ThemeToggle } from './components/ThemeToggle'
 import { usePokemon } from './hooks/usePokemon'
@@ -20,6 +23,7 @@ function RetryButton({ onClick }: { onClick: () => void }) {
 function App() {
   const { pokemons, failedCount, loading, error, retry } = usePokemons(20)
   const search = usePokemon()
+  const [selected, setSelected] = useState<Pokemon | null>(null)
 
   return (
     <main className="relative min-h-screen bg-slate-50 px-4 py-8 dark:bg-black">
@@ -60,7 +64,7 @@ function App() {
           )}
           {search.pokemon && (
             <div className="mx-auto max-w-sm">
-              <PokemonCard pokemon={search.pokemon} />
+              <PokemonCard pokemon={search.pokemon} onOpen={setSelected} />
             </div>
           )}
         </>
@@ -95,11 +99,16 @@ function App() {
           )}
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {pokemons.map((pokemon) => (
-              <PokemonCard key={pokemon.id} pokemon={pokemon} />
+              <PokemonCard
+                key={pokemon.id}
+                pokemon={pokemon}
+                onOpen={setSelected}
+              />
             ))}
           </div>
         </>
       )}
+      <PokemonModal pokemon={selected} onClose={() => setSelected(null)} />
     </main>
   )
 }

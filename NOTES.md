@@ -338,3 +338,94 @@ Before code: add `## Feature 3` to `NOTES.md` with `### Prompt` (the original pr
 - Loader, помилка введення, помилка з Retry і картка результату пошуку в обох темах.
 - Контраст у цифрах, інші браузери, заблокований `localStorage`.
 - Рамка картки в темній темі (за кодом вона прозора).
+
+## Feature 4
+
+### Prompt
+
+````text
+Нам потрібно зробити модальне вікно з деталями даного покемона. В модальному вікні мають знайтися усі його Деталі. Модальне вікно має закриватися клавішою Escape або кліком поза ним. У полів не може бути undefined або null і порожніх полів. Готово, коли по натисканню на картку покемона відкривається модальне вікно з його деталями і закривається кліком Escape або поза модальним вікном. Перевір результати у браузері. Перед планом спитай мене все, що не зрозуміло, і все, що би рішив сам 
+
+Після
+  затвердження плану спершу створив Notice MD розділ Future 4 з підрозділом Prompt Plan
+  Changes і Plan. У Plan Changes перелічи українською, що я просив змінити в плані, або
+  напиши None. У план встав затверджений план без змін, тільки зроби його заголовки на 3
+````
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 4: Pokémon details modal
+
+##### Context
+
+Cards in the catalog show a short summary. The user wants a modal with all details of a Pokémon, opened by a click on a card. It closes on Escape or on a click outside it. No field may show `undefined`, `null` or an empty value. Done when click → modal opens → Escape / outside click closes it. Result is checked in a browser.
+
+##### Decisions (from your answers)
+
+- Modal content: photo, name, id (number), types, size (height + weight), held items, 6 base stats (same as card), plus **base experience** and **abilities** (hidden ability marked). No moves. No `/pokemon-species` request: all data comes from the existing `/pokemon` response, so the modal opens instantly (no second loader).
+- Empty data: hide the whole row/section (no "—"). Missing photo keeps the existing "No photo" text.
+- Native `<dialog>` with `showModal()`. No new dependency.
+- Close: Escape, click on backdrop, and a "×" button.
+- Modal opens from catalog cards and from the search-result card.
+- Card layout stays as is; it only becomes clickable.
+
+##### Steps
+
+1. `src/types.ts`: add to `PokemonApiResponse` `base_experience: number | null` and `abilities: { ability: { name: string }; is_hidden: boolean }[]`. Add to `Pokemon` `baseExperience: number | null` and `abilities: { name: string; hidden: boolean }[]`.
+2. `src/api/pokemon.ts` `toPokemon`: map the two new fields. Reuse the existing function; no new request.
+3. `src/components/PokemonModal.tsx` (new): props `pokemon: Pokemon | null`, `onClose`. Uses `<dialog>`: `showModal()` / `close()` in an effect; the `close` event calls `onClose` (covers Escape); a click where `e.target === dialog` calls `onClose` (padding lives on an inner div so only the backdrop hits the dialog itself). "×" button with `aria-label="Close"`. Each row renders only when it has a value. Reuse `formatName` and the stat-bar markup from `PokemonCard.tsx` (move the shared bits into one small shared file instead of copying). Tailwind classes follow the card's light/dark style. Content scrolls inside the dialog on small screens.
+4. `src/components/PokemonCard.tsx`: add `onOpen` prop. Make the card name a `<button>` stretched over the card (`after:absolute after:inset-0`, card gets `relative`), so the card is keyboard-focusable without nesting interactive elements. Add hover/focus ring.
+5. `src/App.tsx`: state `selected: Pokemon | null`. Pass `onOpen={setSelected}` to both card usages. Render `<PokemonModal pokemon={selected} onClose={() => setSelected(null)} />`.
+6. `src/index.css`: `body:has(dialog[open]) { overflow: hidden }` to stop page scroll behind the modal.
+7. `NOTES.md`: after approval, first add section "Feature 4" with sub-sections Prompt (your prompt unchanged), Plan changes (Ukrainian list of your plan changes, or None) and Plan (this plan, headings lowered by three levels), same format as Features 1–3.
+
+##### Verification
+
+- `npm run build` (tsc + vite) and `npm run lint`.
+- Browser (Claude in Chrome, `npm run dev`): click a card → modal shows all fields; Escape closes; backdrop click closes; "×" closes; click inside the modal does not close it; open from a search result; dark and light theme; narrow viewport scroll; check a Pokémon without held items (row hidden); read the page text of the modal for `undefined` / `null` / empty values; read console errors.
+- Not provable by the checks: visual polish and touch behavior on a real phone.
+
+### Code review
+
+`/code-review` знайшов 1 важливе зауваження і 3 дрібних. Критичних помилок немає. Ви попросили виправити рекомендовані пункти (1 і 3). Пункти 2 і 4 ви не вибирали, вони не виправлені.
+
+1. `PokemonModal.tsx:43` (важливе): модалка закривається, якщо натиснути мишу всередині, потягнути на фон і відпустити. Рішення: виправити (запам'ятовується ціль `mousedown`, закриття лише коли натискання і відпускання були на `<dialog>`).
+2. `PokemonCard.tsx:12` (дрібне): рамка фокуса картки залежить від `:has()`, а на кнопці `outline-none`, тому в старих браузерах фокус не видно. Рішення: не виправляти.
+3. `index.css:13` (дрібне): зникає смуга прокрутки при відкритті модалки, сторінка зсувається. Рішення: виправити (`scrollbar-gutter: stable` на `html`).
+4. `PokemonModal.tsx:38` (дрібне): `onClose` викликається двічі (кнопка і подія `close`). Зараз це безпечно. Рішення: не виправляти.
+
+### After review
+
+1. Виправити рекомендовані пункти рев'ю (1 і 3).
+
+Пояснень ви не просили.
+
+### Browser check
+
+Перший прохід (до виправлень рев'ю):
+
+- Відкрив `localhost:5173`: побачив 20 карток.
+- Клікнув назву першої картки (Bulbasaur) через JS: модалка відкрилась з фото, #1, типами, Size, Base experience 64, Abilities (Chlorophyll позначено Hidden) і 6 статами. Рядка Items немає, `undefined`/`null`/`NaN` у тексті немає.
+- Зробив скріншот: модалка по центру на затемненому фоні, кнопка «×» угорі праворуч.
+- Надіслав через JS синтетичний Escape: модалка не закрилась (це особливість `<dialog>`).
+- Натиснув справжній Escape: модалка закрилась.
+- Побачив у тексті розміру «0.7 M, 6.9 Kg» (клас `capitalize` псував одиниці). Виправив і перезавантажив.
+- Клікнув Charizard через JS: модалка відкрилась, розмір «1.7 m, 90.5 kg», `undefined`/`null`/`NaN` немає.
+- Клікнув усередині модалки: лишилась відкритою.
+- Клікнув на фон поза модалкою: закрилась.
+- Клікнув «×»: закрилась.
+- Ввів `pikachu` у пошук, відкрив єдину картку: модалка з #25, Items «Oran Berry, Light Ball», `undefined`/`null`/`NaN` немає, `body` має `overflow: hidden`.
+- Прочитав консоль (лише помилки): помилок немає.
+
+Другий прохід (після виправлень рев'ю):
+
+- Перезавантажив `localhost:5173` і відкрив першу картку: `scrollbar-gutter` у `html` дорівнює `stable`.
+- Затиснув мишу всередині модалки, потягнув на фон і відпустив: модалка лишилась відкритою.
+- Клікнув на фон: закрилась.
+- Відкрив знову і натиснув справжній Escape: закрилась.
+
+Не перевірено: світла тема і вузький екран у модалці, навігація клавіатурою, дотик, зсув сторінки при появі прокрутки (лише значення `scrollbar-gutter`).

@@ -1,15 +1,15 @@
 import type { Pokemon } from '../types'
+import { formatName } from '../format'
+import { StatList } from './StatList'
 
-// Highest possible base stat in the games; used only to scale the stat bars.
-const MAX_STAT = 255
-
-function formatName(slug: string): string {
-  return slug.replace(/-/g, ' ')
+interface Props {
+  pokemon: Pokemon
+  onOpen: (pokemon: Pokemon) => void
 }
 
-export function PokemonCard({ pokemon }: { pokemon: Pokemon }) {
+export function PokemonCard({ pokemon, onOpen }: Props) {
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg dark:border-transparent dark:bg-neutral-900 dark:text-slate-100">
+    <article className="relative flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-yellow-400 dark:border-transparent dark:bg-neutral-900 dark:text-slate-100">
       <div className="flex h-40 items-center justify-center rounded-lg bg-slate-100 dark:bg-neutral-800">
         {pokemon.image ? (
           <img
@@ -23,7 +23,16 @@ export function PokemonCard({ pokemon }: { pokemon: Pokemon }) {
         )}
       </div>
 
-      <h2 className="text-xl font-bold capitalize">{pokemon.name}</h2>
+      <h2 className="text-xl font-bold capitalize">
+        <button
+          type="button"
+          onClick={() => onOpen(pokemon)}
+          aria-haspopup="dialog"
+          className="cursor-pointer text-left capitalize outline-none after:absolute after:inset-0 after:content-['']"
+        >
+          {pokemon.name}
+        </button>
+      </h2>
 
       <ul className="flex flex-wrap gap-2" aria-label="Types">
         {pokemon.types.map((type) => (
@@ -49,29 +58,7 @@ export function PokemonCard({ pokemon }: { pokemon: Pokemon }) {
         </span>
       </p>
 
-      <dl className="flex flex-col gap-1 text-sm">
-        {pokemon.stats.map((stat) => (
-          <div key={stat.name} className="flex items-center gap-2">
-            <dt className="w-32 shrink-0 capitalize text-slate-500 dark:text-slate-400">
-              {formatName(stat.name)}
-            </dt>
-            <dd className="flex flex-1 items-center gap-2">
-              <span className="w-8 shrink-0 text-right">{stat.value}</span>
-              <div
-                aria-hidden="true"
-                className="h-2 flex-1 rounded bg-slate-200 dark:bg-neutral-800"
-              >
-                <div
-                  className="h-2 rounded bg-emerald-500 dark:bg-emerald-400"
-                  style={{
-                    width: `${Math.min(100, (stat.value / MAX_STAT) * 100)}%`,
-                  }}
-                />
-              </div>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <StatList stats={pokemon.stats} />
     </article>
   )
 }

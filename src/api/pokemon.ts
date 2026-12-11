@@ -29,6 +29,11 @@ function toPokemon(data: PokemonApiResponse): Pokemon {
       data.sprites.front_default,
     heightM: data.height / 10,
     weightKg: data.weight / 10,
+    baseExperience: data.base_experience,
+    abilities: data.abilities.map((a) => ({
+      name: a.ability.name,
+      hidden: a.is_hidden,
+    })),
     types: data.types.map((t) => t.type.name),
     stats: data.stats.map((s) => ({ name: s.stat.name, value: s.base_stat })),
     heldItems: data.held_items.map((i) => i.item.name),
