@@ -1,5 +1,7 @@
 import { Loader } from './components/Loader'
 import { PokemonCard } from './components/PokemonCard'
+import { SearchBar } from './components/SearchBar'
+import { usePokemon } from './hooks/usePokemon'
 import { usePokemons } from './hooks/usePokemons'
 
 function RetryButton({ onClick }: { onClick: () => void }) {
@@ -16,6 +18,7 @@ function RetryButton({ onClick }: { onClick: () => void }) {
 
 function App() {
   const { pokemons, failedCount, loading, error, retry } = usePokemons(20)
+  const search = usePokemon()
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-8">
@@ -23,9 +26,39 @@ function App() {
         Pokémon Catalog
       </h1>
 
-      {loading && <Loader />}
+      <SearchBar
+        onSearch={search.search}
+        onClear={search.clear}
+        searching={search.active}
+      />
 
-      {error && (
+      {search.active && (
+        <>
+          {search.loading && <Loader />}
+          {search.notFound && (
+            <p role="alert" className="text-center text-amber-400">
+              Nothing found for "{search.query}"
+            </p>
+          )}
+          {search.error && (
+            <div className="flex flex-col items-center gap-4">
+              <p role="alert" className="text-center text-red-400">
+                Search failed: {search.error}
+              </p>
+              <RetryButton onClick={search.retry} />
+            </div>
+          )}
+          {search.pokemon && (
+            <div className="mx-auto max-w-sm">
+              <PokemonCard pokemon={search.pokemon} />
+            </div>
+          )}
+        </>
+      )}
+
+      {!search.active && loading && <Loader />}
+
+      {!search.active && error && (
         <div className="flex flex-col items-center gap-4">
           <p role="alert" className="text-center text-red-400">
             Failed to load Pokémon: {error}
@@ -34,7 +67,7 @@ function App() {
         </div>
       )}
 
-      {!loading && !error && (
+      {!search.active && !loading && !error && (
         <>
           {failedCount > 0 && (
             <div className="mb-6 flex flex-col items-center gap-4">

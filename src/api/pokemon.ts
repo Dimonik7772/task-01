@@ -2,10 +2,20 @@ import type { Pokemon, PokemonApiResponse, PokemonListResponse } from '../types'
 
 const BASE_URL = 'https://pokeapi.co/api/v2'
 
+export class HttpError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super(`Request failed with status ${status}`)
+    this.name = 'HttpError'
+    this.status = status
+  }
+}
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`)
+    throw new HttpError(response.status)
   }
   return (await response.json()) as T
 }
@@ -50,5 +60,21 @@ export async function fetchPokemons(
   return {
     pokemons: details.map(toPokemon),
     failedCount: results.length - details.length,
+  }
+}
+
+export async function fetchPokemonByName(
+  name: string,
+  signal?: AbortSignal,
+): Promise<Pokemon | null> {
+  try {
+    const data = await getJson<PokemonApiResponse>(
+      `${BASE_URL}/pokemon/${encodeURIComponent(name)}`,
+      signal,
+    )
+    return toPokemon(data)
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) return null
+    throw err
   }
 }

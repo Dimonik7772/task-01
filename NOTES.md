@@ -136,3 +136,104 @@ Add a "Feature 1" section to `NOTES.md` with the subsections Prompt (original pr
 - Клікнув Retry в цьому `iframe` (підміну вимкнув): через 3,8 с було 20 карток.
 - Loader одразу після кліку Retry не побачив (через 0,3 с його вже не було): ймовірно, відповіді прийшли швидше, але це гіпотеза.
 - Прочитав консоль, фільтр лише помилки: помилок немає.
+
+## Feature 2
+
+### Prompt
+
+````text
+Dodaj nad katalogom pole пошуку за іменем. Якщо пошук іде через API, використовуй Use Pokemon, the file use Pokemons.ts. Коли нічого не знайдено, сторінка показує повідомлення про це. Готово, коли вписуємо ім'я і показує нам результат. Якщо імені немає, показуємо повідомлення про помилку. 
+
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 2» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+````
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 2: Search Pokémon by name
+
+##### Context
+The catalog (Feature 1) shows 20 cards from PokeAPI. The user wants a search field above the catalog. Typing a name and submitting must show that Pokémon. An empty name shows an input error. An unknown name shows a "nothing found" message.
+
+##### Decisions
+- Search goes through the API: `GET https://pokeapi.co/api/v2/pokemon/{name}`. It finds any Pokémon, not only the 20 shown.
+- New hook `usePokemon` in new file `src/hooks/usePokemon.ts`. The existing `usePokemons.ts` is not changed.
+- Search starts on the Search button or Enter. No debounce.
+- Two messages: empty input gives "Enter a Pokémon name"; 404 gives "Nothing found for "<name>"". Other failures (network, 5xx) give a separate error with Retry.
+- Name is trimmed and lowercased before the request.
+- UI text is English, as in the existing UI.
+- While a search result is shown, the grid of 20 is hidden. A "Clear" action returns to the catalog.
+- No new dependencies. No test framework exists in the project, so no tests are added.
+
+##### Steps
+1. `src/api/pokemon.ts`: add `fetchPokemonByName(name, signal)`. Reuse `getJson` and `toPokemon`. Return `null` on HTTP 404. Throw on other errors. (Check how `getJson` reports status before editing.)
+2. `src/hooks/usePokemon.ts`: hook with state `{ pokemon, notFound, loading, error }`, `search(name)` and `clear()`. Use `AbortController` and cancel the old request on a new search, as `usePokemons.ts` does.
+3. `src/components/SearchBar.tsx`: form with a labelled input, Search button and Clear button. Empty value shows the input error (`role="alert"`) and sends no request.
+4. `src/App.tsx`: render `SearchBar` above the grid. When a search is active, show `Loader`, the single `PokemonCard`, the "Nothing found" message, or the error with Retry. Otherwise show the existing catalog.
+5. Use Tailwind classes that match the existing slate/yellow style.
+
+##### Verification
+1. `npm run lint` and `npm run build`.
+2. `npm run dev`, then check in Chrome:
+   - Search `pikachu`: one card shows.
+   - Search `PIKACHU ` (case, spaces): same result.
+   - Search `xyz123`: "Nothing found" message.
+   - Empty or spaces only: input error, no network request.
+   - Clear: catalog of 20 returns.
+   - Fast repeated searches: only the last result shows.
+   - Offline: error with Retry.
+3. Read the browser console and network. Report errors, what was checked, what was seen and what was not checked.
+
+##### After approval
+Before code: add `## Feature 2` to `NOTES.md` with `### Prompt` (the original prompt, unchanged), `### Plan changes` (Ukrainian list of changes asked, or "None") and `### Plan` (this plan, headings lowered by three levels).
+
+### Code review
+
+`/code-review` дав 4 зауваження рівня nit, критичних помилок немає. Два прогони описали їх трохи різними словами; нижче вони об'єднані. Рішення — ваші.
+
+1. `SearchBar.tsx:15`, `App.tsx:29`: порожній submit під час активного пошуку показує помилку «Enter a Pokémon name», але стара картка або «Nothing found» лишаються на екрані. Рішення: виправити (викликати `onClear` при порожньому submit).
+2. `usePokemon.ts:38`: імена з пробілами чи крапкою («Mr Mime», «Mr. Mime») дають 404, бо API чекає `mr-mime`. Рішення: виправити (прибирати `.` і `'`, пробіли замінювати на `-`).
+3. `SearchBar.tsx:46`: у поля є `aria-invalid`, але немає `aria-describedby` на текст помилки; помилка також не зникає, поки користувач друкує. Рішення: виправити (скидати помилку в `onChange`, додати `aria-describedby`).
+4. `usePokemon.ts:38`: повторний Enter з тим самим іменем перезапускає запит, і loader блимає. Рішення: не було. Не виправлено.
+5. `pokemon.ts:56`: `fetchPokemonByName` дублює логіку `fetch` замість `getJson`, хоча план казав використати `getJson`. Рішення: варіант 1 — додати в `getJson` клас `HttpError` зі статусом; `fetchPokemonByName` ловить 404 і повертає `null`.
+
+### After review
+
+1. Пояснити, що означає зауваження про `fetchPokemonByName` (пункт 5). Пояснення дано.
+2. Виправити пункти 1–3 з рев'ю. Ви написали «пункт 1.3»; я прочитав це як пункти 1–3 (рішення Claude, не підтверджене вами).
+3. Зробити `HttpError` у `getJson` (варіант 1 для пункту 5).
+
+### Browser check
+
+Перший прохід (до виправлень рев'ю):
+
+- Відкрив каталог на `localhost:5199`: побачив заголовок, поле пошуку з кнопкою Search і картки (Bulbasaur, Ivysaur, ...).
+- Клікнув Search з порожнім полем: побачив червоне «Enter a Pokémon name», каталог не змінився.
+- Ввів `PIKACHU ` (великі літери, пробіл у кінці) і натиснув Enter: побачив одну картку Pikachu, з'явилась кнопка Clear.
+- Ввів `xyz123` і натиснув Enter: спочатку побачив loader, потім «Nothing found for "xyz123"».
+- Клікнув Clear: побачив каталог з картками, поле порожнє.
+- Прочитав консоль: помилок немає, лише повідомлення Vite і React DevTools.
+
+Другий прохід (після виправлень рев'ю):
+
+- Ввів `pikachu`, натиснув Enter, потім стер текст і натиснув Enter: побачив «Enter a Pokémon name» і каталог, стара картка зникла.
+- Ввів `Mr`: червона помилка зникла.
+- Дописав `. Mime` і натиснув Enter: побачив картку Mr-Mime.
+- Ввів `xyz123` і натиснув Enter: побачив «Nothing found for "xyz123"» (404 працює після зміни `getJson`).
+- Прочитав консоль (тільки помилки): помилок немає.
+
+Не перевірялось:
+
+- Мережеві запити: `read_network_requests` нічого не показав, бо трекінг почався пізно.
+- Скрипт `javascript_tool` для підрахунку карток був заблокований.
+- Швидкі повторні пошуки, офлайн-режим і Retry, вузький екран.
+- `aria-describedby` перевірено лише за кодом, не скрінрідером.
